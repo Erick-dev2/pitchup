@@ -30,6 +30,7 @@ export function OnboardingScreen({ navigation }: Props) {
       scopes: ['openid', 'profile', 'email'],
       responseType: AuthSession.ResponseType.Token,
       redirectUri,
+      usePKCE: false,
     },
     discovery,
   );
