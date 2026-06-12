@@ -1,0 +1,31 @@
+node_modules/
+dist/
+build/
+
+# Environment — NUNCA subir secrets
+.env
+.env.production
+.env.local
+*.env
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Expo
+mobile/.expo/
+mobile/android/
+mobile/ios/
+
+# Credenciales — NUNCA subir
+firebase-service-account.json
+google-service-account.json
+*.p8
+*.p12
+*.mobileprovision

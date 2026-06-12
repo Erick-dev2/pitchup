@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "PitchUp",
+    "slug": "pitchup",
+    "owner": "erickkkk14",
+    "version": "1.0.0",
+    "scheme": "pitchup",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "bundleIdentifier": "com.pitchup.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "PitchUp usa la cámara para el check-in QR de partidos.",
+        "NSPhotoLibraryUsageDescription": "PitchUp accede a tus fotos para cambiar tu foto de perfil."
+      }
+    },
+    "android": {
+      "package": "com.pitchup.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0E1A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-web-browser",
+      "expo-camera",
+      "expo-secure-store",
+      ["expo-image-picker", {
+        "photosPermission": "Permite a PitchUp acceder a tus fotos para cambiar tu foto de perfil."
+      }],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#1565C0",
+          "sounds": []
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "TU_PROJECT_ID_AQUI"
+      }
+    }
+  }
+}

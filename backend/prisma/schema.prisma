@@ -1,0 +1,425 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Position {
+  GOALKEEPER
+  CENTER
+  LATERAL
+  FORWARD
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED_TEMP
+  SUSPENDED_PERM
+}
+
+enum SurfaceType {
+  GRASS
+  ARTIFICIAL_GRASS
+  FUTSAL
+  CONCRETE
+}
+
+enum EventType {
+  DAILY
+  LEVEL_UP
+}
+
+enum EventStatus {
+  OPEN
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  IN_PROGRESS
+}
+
+enum BookingStatus {
+  CONFIRMED
+  WAITING
+  CANCELLED
+  SUBSTITUTED
+  NO_SHOW
+}
+
+enum Team {
+  TEAM1
+  TEAM2
+  UNASSIGNED
+}
+
+enum PaymentMethod {
+  WALLET
+  STRIPE
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+}
+
+enum MatchResult {
+  WIN
+  DRAW
+  LOSS
+}
+
+enum TransactionType {
+  REFUND
+  PENALTY
+  REWARD
+  TOP_UP
+  PAYMENT
+  COMPENSATION
+}
+
+enum PenaltyType {
+  NO_SHOW
+  LATE_ARRIVAL
+  CONDUCT
+  FRIEND_NO_SHOW
+  FRAUD
+}
+
+enum PenaltyStatus {
+  PENDING
+  PAID
+  WAIVED
+}
+
+enum SuspensionType {
+  TEMP
+  PERM
+}
+
+enum ConductSeverity {
+  MINOR
+  SEVERE
+  VERY_SEVERE
+}
+
+enum ConductStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+}
+
+enum FriendStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum NotificationType {
+  EVENT_CANCELLED
+  EVENT_CONFIRMED
+  BOOKING_CONFIRMED
+  BOOKING_CANCELLED
+  SUBSTITUTE_FOUND
+  SUBSTITUTE_NEEDED
+  PENALTY_APPLIED
+  SUSPENSION_APPLIED
+  SUSPENSION_LIFTED
+  WALLET_CREDIT
+  MVP_VOTE_OPEN
+  RESULTS_POSTED
+  FRIEND_REQUEST
+  SYSTEM
+}
+
+model PlayerRating {
+  id          String   @id @default(cuid())
+  eventId     String   @map("event_id")
+  raterId     String   @map("rater_id")
+  ratings     Json
+  submittedAt DateTime @default(now()) @map("submitted_at")
+
+  event Event @relation(fields: [eventId], references: [id])
+  rater User  @relation("PlayerRatings", fields: [raterId], references: [id])
+
+  @@unique([eventId, raterId])
+  @@map("player_ratings")
+}
+
+model User {
+  id               String        @id @default(cuid())
+  googleId         String?       @unique @map("google_id")
+  email            String        @unique
+  name             String
+  phone            String?
+  phoneVerified    Boolean       @default(false) @map("phone_verified")
+  dateOfBirth      DateTime?     @map("date_of_birth")
+  position         Position      @default(CENTER)
+  photoUrl         String?       @map("photo_url")
+  level            Float         @default(10.0)
+  attitude         Float         @default(3.0)
+  walletBalance    Decimal       @default(0) @map("wallet_balance") @db.Decimal(10, 2)
+  gamesPlayed      Int           @default(0) @map("games_played")
+  wins             Int           @default(0)
+  draws            Int           @default(0)
+  losses           Int           @default(0)
+  goalsReceived    Int           @default(0) @map("goals_received")
+  mvpNominations   Int           @default(0) @map("mvp_nominations")
+  mvpWins          Int           @default(0) @map("mvp_wins")
+  goalsScored      Int           @default(0) @map("goals_scored")
+  isOrganizer      Boolean       @default(false) @map("is_organizer")
+  isAdmin          Boolean       @default(false) @map("is_admin")
+  accountStatus    AccountStatus @default(ACTIVE) @map("account_status")
+  suspensionUntil  DateTime?     @map("suspension_until")
+  warningsCount    Int           @default(0) @map("warnings_count")
+  noShowCount      Int           @default(0) @map("no_show_count")
+  noShowThisMonth  Int           @default(0) @map("no_show_this_month")
+  lastActivityAt   DateTime?     @map("last_activity_at")
+  expoPushToken    String?       @map("expo_push_token")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  organizedEvents    Event[]       @relation("OrganizerEvents")
+  bookings           Booking[]
+  statistics         Statistics[]
+  walletTxs          WalletTransaction[]
+  penalties          Penalty[]
+  suspensions        Suspension[]
+  conductReports     ConductReport[] @relation("ReportedUser")
+  conductsFiled      ConductReport[] @relation("ReporterUser")
+  notifications      Notification[]
+  sentFriendReqs     Friend[]      @relation("FriendRequester")
+  receivedFriendReqs Friend[]      @relation("FriendReceiver")
+  smsVerifications   SmsVerification[]
+  invitedBookings    Booking[]     @relation("InvitedByUser")
+  playerRatings      PlayerRating[] @relation("PlayerRatings")
+
+  @@map("users")
+}
+
+model Field {
+  id          String      @id @default(cuid())
+  name        String
+  address     String
+  latitude    Float?
+  longitude   Float?
+  surfaceType SurfaceType @default(ARTIFICIAL_GRASS) @map("surface_type")
+  photoUrl    String?     @map("photo_url")
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  events      Event[]
+
+  @@map("fields")
+}
+
+model Event {
+  id                 String      @id @default(cuid())
+  fieldId            String      @map("field_id")
+  organizerId        String      @map("organizer_id")
+  type               EventType   @default(DAILY)
+  title              String
+  description        String?
+  date               DateTime
+  startTime          DateTime    @map("start_time")
+  endTime            DateTime?   @map("end_time")
+  maxPlayers         Int         @default(14) @map("max_players")
+  minPlayers         Int         @default(12) @map("min_players")
+  pricePerPerson     Decimal     @map("price_per_person") @db.Decimal(10, 2)
+  status             EventStatus @default(OPEN)
+  qrCode             String      @unique @map("qr_code")
+  team1Score         Int?        @map("team1_score")
+  team2Score         Int?        @map("team2_score")
+  cancellationReason String?     @map("cancellation_reason")
+  equipmentNotes     String?     @map("equipment_notes")
+  resultsEnteredAt   DateTime?   @map("results_entered_at")
+  confirmationSentAt DateTime?   @map("confirmation_sent_at")
+  createdAt          DateTime    @default(now()) @map("created_at")
+  updatedAt          DateTime    @updatedAt @map("updated_at")
+
+  field          Field          @relation(fields: [fieldId], references: [id])
+  organizer      User           @relation("OrganizerEvents", fields: [organizerId], references: [id])
+  bookings       Booking[]
+  statistics     Statistics[]
+  conductReports ConductReport[]
+  penalties      Penalty[]
+  playerRatings  PlayerRating[]
+
+  @@map("events")
+}
+
+model Booking {
+  id                       String        @id @default(cuid())
+  eventId                  String        @map("event_id")
+  userId                   String        @map("user_id")
+  status                   BookingStatus @default(CONFIRMED)
+  team                     Team          @default(UNASSIGNED)
+  paymentMethod            PaymentMethod @default(WALLET) @map("payment_method")
+  paymentStatus            PaymentStatus @default(PENDING) @map("payment_status")
+  stripePaymentIntentId    String?       @map("stripe_payment_intent_id")
+  amountPaid               Decimal?      @map("amount_paid") @db.Decimal(10, 2)
+  checkedIn                Boolean       @default(false) @map("checked_in")
+  checkInTime              DateTime?     @map("check_in_time")
+  isLate                   Boolean       @default(false) @map("is_late")
+  substituteRequested      Boolean       @default(false) @map("substitute_requested")
+  substituteRequestVisible Boolean       @default(false) @map("substitute_request_visible")
+  substituteRequestedAt    DateTime?     @map("substitute_requested_at")
+  invitedByUserId          String?       @map("invited_by_user_id")
+  mvpNominated             Boolean       @default(false) @map("mvp_nominated")
+  createdAt                DateTime      @default(now()) @map("created_at")
+  updatedAt                DateTime      @updatedAt @map("updated_at")
+
+  event     Event  @relation(fields: [eventId], references: [id])
+  user      User   @relation(fields: [userId], references: [id])
+  invitedBy User?  @relation("InvitedByUser", fields: [invitedByUserId], references: [id])
+  walletTxs WalletTransaction[]
+
+  @@unique([eventId, userId])
+  @@map("bookings")
+}
+
+model Statistics {
+  id             String      @id @default(cuid())
+  userId         String      @map("user_id")
+  eventId        String      @map("event_id")
+  result         MatchResult
+  goalsReceived  Int         @default(0) @map("goals_received")
+  goalsScored    Int         @default(0) @map("goals_scored")
+  attitudeRating Int         @map("attitude_rating")
+  mvpNominated   Boolean     @default(false) @map("mvp_nominated")
+  mvpWon         Boolean     @default(false) @map("mvp_won")
+  levelBefore    Float       @map("level_before")
+  levelAfter     Float       @map("level_after")
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  user  User  @relation(fields: [userId], references: [id])
+  event Event @relation(fields: [eventId], references: [id])
+
+  @@unique([userId, eventId])
+  @@map("statistics")
+}
+
+model WalletTransaction {
+  id               String          @id @default(cuid())
+  userId           String          @map("user_id")
+  amount           Decimal         @db.Decimal(10, 2)
+  type             TransactionType
+  description      String
+  relatedBookingId String?         @map("related_booking_id")
+  relatedEventId   String?         @map("related_event_id")
+  stripeRefundId   String?         @map("stripe_refund_id")
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  user    User     @relation(fields: [userId], references: [id])
+  booking Booking? @relation(fields: [relatedBookingId], references: [id])
+
+  @@map("wallet_transactions")
+}
+
+model Penalty {
+  id          String        @id @default(cuid())
+  userId      String        @map("user_id")
+  type        PenaltyType
+  amount      Decimal       @db.Decimal(10, 2)
+  status      PenaltyStatus @default(PENDING)
+  description String
+  eventId     String?       @map("event_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  paidAt      DateTime?     @map("paid_at")
+
+  user  User   @relation(fields: [userId], references: [id])
+  event Event? @relation(fields: [eventId], references: [id])
+
+  @@map("penalties")
+}
+
+model Suspension {
+  id              String         @id @default(cuid())
+  userId          String         @map("user_id")
+  reason          String
+  type            SuspensionType
+  startsAt        DateTime       @map("starts_at")
+  endsAt          DateTime?      @map("ends_at")
+  reactivationFee Decimal?       @map("reactivation_fee") @db.Decimal(10, 2)
+  isActive        Boolean        @default(true) @map("is_active")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  liftedAt        DateTime?      @map("lifted_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("suspensions")
+}
+
+model ConductReport {
+  id                String          @id @default(cuid())
+  reportedUserId    String          @map("reported_user_id")
+  reporterId        String          @map("reporter_id")
+  eventId           String          @map("event_id")
+  severity          ConductSeverity
+  description       String
+  status            ConductStatus   @default(PENDING)
+  committeeDecision String?         @map("committee_decision")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  resolvedAt        DateTime?       @map("resolved_at")
+
+  reportedUser User  @relation("ReportedUser", fields: [reportedUserId], references: [id])
+  reporter     User  @relation("ReporterUser", fields: [reporterId], references: [id])
+  event        Event @relation(fields: [eventId], references: [id])
+
+  @@map("conduct_reports")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  isRead    Boolean          @default(false) @map("is_read")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+model Friend {
+  id        String       @id @default(cuid())
+  userId    String       @map("user_id")
+  friendId  String       @map("friend_id")
+  status    FriendStatus @default(PENDING)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  user   User @relation("FriendRequester", fields: [userId], references: [id])
+  friend User @relation("FriendReceiver", fields: [friendId], references: [id])
+
+  @@unique([userId, friendId])
+  @@map("friends")
+}
+
+model SmsVerification {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  phone     String
+  code      String
+  expiresAt DateTime @map("expires_at")
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("sms_verifications")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("refresh_tokens")
+}
