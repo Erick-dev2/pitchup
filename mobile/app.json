@@ -9,7 +9,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "bundleIdentifier": "com.pitchup.app",
+      "bundleIdentifier": "win.pitchup.app",
       "supportsTablet": false,
       "infoPlist": {
         "NSCameraUsageDescription": "PitchUp usa la cámara para el check-in QR de partidos.",
@@ -17,7 +17,7 @@
       }
     },
     "android": {
-      "package": "com.pitchup.app",
+      "package": "win.pitchup.app",
       "adaptiveIcon": {
         "backgroundColor": "#0A0E1A",
         "foregroundImage": "./assets/android-icon-foreground.png",
